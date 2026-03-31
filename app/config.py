@@ -33,4 +33,11 @@ class MinioSettings(BaseSettings):
 
 minio_settings = MinioSettings()
 
+class RedisSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="REDIS_")
+    host: str
+    port: str
+
+redis_settings = RedisSettings()
+
 models = ["app.authentication.models", "aerich.models"]

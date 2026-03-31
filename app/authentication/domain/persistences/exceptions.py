@@ -12,3 +12,4 @@ class UsernameAlreadyTakenException(Exception):
 
 class TokenNotFound(Exception):
     pass
+

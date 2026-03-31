@@ -1,3 +1,5 @@
+from app.authentication.domain.persistences.exceptions import TokenNotFound
+from app.files.dependency_injection.persistences.token_persistences import TokenPersistences
 from fastapi import APIRouter, Body, HTTPException, Header
 from pydantic import BaseModel
 from hashlib import sha256
@@ -27,6 +29,9 @@ class RegisterOutput(BaseModel):
     username: str
     mail: str
     age_of_birth: int
+
+token_persistences = TokenPersistences.carlemany()
+
 
 @router.post("/register")
 async def register_post(input: RegisterInput = Body()) -> dict[str, RegisterOutput]:
@@ -59,16 +64,14 @@ class LoginInput(BaseModel):
     password: str
 
 @router.post("/login")
-async def healthcheck(input: LoginInput = Body()) -> dict[str, str]:
+async def healthcheck(input: LoginInput = Body()) -> dict:
     if input.username not in users:
         raise HTTPException(status_code=404, detail="User not found")
     hashed_stored_password = users[input.username].password
     hash_password = input.username + input.password
     hashed_input_password = sha256(hash_password.encode()).digest()
     if hashed_stored_password == hashed_input_password:
-        random_id = str(uuid.uuid4())
-        while random_id in tokens:
-            random_id = str(uuid.uuid4())
+        random_id = token_persistences.generate_token(email=input.email)
         tokens[random_id] = input.username
         return {"auth": random_id}
     else:
@@ -86,6 +89,10 @@ async def introspect_get(auth: str = Header()) -> IntrospectOutput:
         raise HTTPException(status_code=403, detail="Forbidden")
     current_username = tokens[auth]
     user = users[current_username]
+    try:
+        token_persistences.get_email(token=auth)
+    except TokenNotFound:
+        raise HTTPException(status_code=404, detail="Email not registered")
     return IntrospectOutput(
         username=user.username,
         mail=user.mail,
