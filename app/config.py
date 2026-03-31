@@ -21,4 +21,16 @@ DATABASE_URL = "postgres://{}:{}@{}:{}/{}".format(
     postgres_settings.database,
 )
 
+class MinioSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MINIO_")
+    
+    root_user: str
+    root_password: str
+    host: str
+    port: str
+    bucket_name: str
+
+
+minio_settings = MinioSettings()
+
 models = ["app.authentication.models", "aerich.models"]

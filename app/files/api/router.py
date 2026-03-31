@@ -1,4 +1,5 @@
 from typing import Optional
+from app.files.dependency_injection.persistences.file_storage_service import FileStoragePersistences
 import httpx
 import uuid
 from pypdf import PdfMerger
@@ -9,6 +10,7 @@ from pydantic import BaseModel
 
 router = APIRouter()
 
+file_storage_persistence = FileStoragePersistences.carlemany()
 
 class User(BaseModel):
     username: str
@@ -26,7 +28,7 @@ id_counter = 0
 files_database = {}
 
 async def introspect(token: str) -> User:
-    url = "http://localhost:8000/introspect"
+    url = "http://localhost/introspect"
     headers = {
         "accept": "application/json",
         "auth": token
@@ -95,6 +97,14 @@ async def post_files(token: str = Header(alias="auth"), input: PostFilesMerge = 
     file_2 = files_database[input.file_id_2]
     file_path_1 = file_1.path
     file_path_2 = file_2.path
+    # local_file_1 = file_storage_persistence.get_file()
+
+    # file_storage_persistence.get_file(
+    #     file_path_1,
+    #     file_1_remote_path
+    # )
+
+
     pdfs = [file_path_1, file_path_2]
     file_path_name_1 = file_path_1.split("/")[-1].split(".")[0]
     fila_path_name_2 = file_path_2.split("/")[-1].split(".")[0]
@@ -153,7 +163,11 @@ async def post_files_id(id: int, token: str = Header(alias="auth"), file_content
         while chunk := await file_content.read(8192):
             buffer.write(chunk)
     file.path = prefix + filename + ".pdf"
-    return {}
+    remote_path = file_storage_persistence.put_file(file.path, str(id))
+    file.title = file.path
+    file.path = remote_path
+    os.remove(file.title)
+    return {"remote_url": file.path}
 
 
 @router.delete("/{id}")
